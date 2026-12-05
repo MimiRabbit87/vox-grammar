@@ -1,0 +1,20 @@
+{
+  "grammars": [
+    {
+      "name": "vox",
+      "camelcase": "Vox",
+      "scope": "source.vox",
+      "file-types": ["v", "vox", "voxs"],
+      "highlights": "queries/highlights.scm",
+      "brackets": "queries/brackets.scm",
+      "indents": "queries/indents.scm",
+      "outline": "queries/outline.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Vox grammar",
+    "authors": [{ "name": "vox-analyzer" }]
+  }
+}
