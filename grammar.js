@@ -77,7 +77,7 @@ module.exports = grammar({
 
         modifiers: ($) => repeat1(choice(
             "public", "private", "protected", "static", "abstract", "override",
-            "const", "friend", "modify",
+            "const", "friend", "modify", "weak",
         )),
         attribute: ($) => seq("@", $.identifier, optional($.argument_list)),
 

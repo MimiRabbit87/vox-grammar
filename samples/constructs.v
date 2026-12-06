@@ -41,6 +41,7 @@ Append class Paintable {
 template <typename T>
 class Box {
     public T value;
+    public weak Shape owner = null;
 
     public T get() {
         return self.value;

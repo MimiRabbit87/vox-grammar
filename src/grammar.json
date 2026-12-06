@@ -424,6 +424,10 @@
           {
             "type": "STRING",
             "value": "modify"
+          },
+          {
+            "type": "STRING",
+            "value": "weak"
           }
         ]
       }
