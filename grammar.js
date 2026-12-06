@@ -121,7 +121,8 @@ module.exports = grammar({
         class_declaration: ($) => seq(
             optional($.attributes),
             optional($.template_prefix),
-            optional("modify"),
+            // `abstract class Shape`, `modify class`, `public class`, ...
+            optional($.modifiers),
             optional(choice("CanAppend", "Append")),
             choice("class", "struct", "interface"),
             field("name", $.identifier),

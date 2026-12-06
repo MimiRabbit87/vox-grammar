@@ -737,8 +737,8 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "STRING",
-              "value": "modify"
+              "type": "SYMBOL",
+              "name": "modifiers"
             },
             {
               "type": "BLANK"
