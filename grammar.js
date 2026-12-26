@@ -411,9 +411,7 @@ module.exports = grammar({
         lambda_expression: ($) => prec(18, seq(
             optional(field("returnType", choice($._simple_type, $.tuple_type, $.self))),
             $.lambda_parameter_list,
-            "=>",
-            optional("ref"),
-            choice($.block, $._expression),
+            $.lambda_tail,
         )),
 
         lambda_parameter_list: ($) => seq("(", optional(seq(sep1(",", $.lambda_parameter), optional(","))), ")"),
@@ -496,11 +494,15 @@ module.exports = grammar({
 
         new_expression: ($) => prec(14, seq("new", choice($.primitive_type, $.named_type, $.array_type), optional($.argument_list))),
 
-        call_expression: ($) => prec(15, seq($._expression, $.argument_list)),
+        call_expression: ($) => prec(15, seq($._expression, $.argument_list, optional($.lambda_tail))),
 
-        conversion_expression: ($) => prec(16, seq($.primitive_type, $.argument_list)),
+        conversion_expression: ($) => prec(16, seq($.primitive_type, $.argument_list, optional($.lambda_tail))),
 
-        generic_call_expression: ($) => prec(16, seq($.type_name, $.type_arguments, $.argument_list)),
+        // `rest => [ref] (block | expr)` — shared by `(params) => ...` and the
+        // `RetType(params) => ...` form that starts like a call.
+        lambda_tail: ($) => prec.right(18, seq("=>", optional("ref"), choice($.block, $._expression))),
+
+        generic_call_expression: ($) => prec(16, seq($.type_name, $.type_arguments, $.argument_list, optional($.lambda_tail))),
 
         member_expression: ($) => prec(15, seq($._expression, ".", $.identifier)),
 
@@ -508,7 +510,12 @@ module.exports = grammar({
 
         parenthesized_expression: ($) => seq("(", $._expression, ")"),
 
-        argument_list: ($) => seq("(", optional(seq(sep1(",", $._expression), optional(","))), ")"),
+        // Call arguments and lambda parameters share the parenthesised list;
+        // `Type name` entries are the lambda-parameter form of a call-like head
+        // (`void(Window w) => ...`), so the two parse without ambiguity.
+        argument_list: ($) => seq("(", optional(seq(sep1(",", choice($._expression, $.typed_argument)), optional(","))), ")"),
+
+        typed_argument: ($) => seq($._type, field("name", $.identifier)),
 
         array_literal: ($) => seq("[", optional(seq(sep1(",", $._expression), optional(","))), "]"),
 

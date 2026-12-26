@@ -79,3 +79,60 @@ void sample() {
     Paintable p = new Paintable();
     p.paint(2);
 }
+
+/- Vox 2.2.0 - 2.4.1 -/
+
+private class Helper {
+    public int value = 1;
+}
+
+private namespace detail {
+    int helper() { return 5; }
+}
+
+from Code.time using now, sleep;
+from Code.random using (Random, shuffle);
+from Code.time using *;
+
+CanAppend class Player {
+    friend hp;
+    friend mp : write;
+    friend * : read;
+    private int hp = 100;
+    private int mp = 50;
+}
+
+int rawCount = 0;
+int count : read { return rawCount; }, write { rawCount = value; } = 0;
+string text : read, write;
+
+class Inline {
+    public int add(int x) return x + 1;
+    public string name() const return "C()";
+}
+
+async void runLater() {
+    await work();
+}
+
+void newSyntax() {
+    tuple[int, string] pair;
+    int[] xs = [1, 2];
+    delete xs;
+    List<int> evens = [x * 2; int x in range(10) when x % 2 == 0 while x < 5];
+    List<int> shared = [x; (int x, y; x in range(3), y in range(3)) when x == y];
+    List<string> names = [
+        name;
+        int i in range(9),
+        string name = "rock" + i + ".png",
+        int odd = i % 2
+        ; when odd == 1
+    ];
+    List<void(int)> callbacks;
+    callbacks.add(void(int x) => ref { });
+    callbacks.add((int x) => ref { });
+    callbacks.add(int(int x) => x + 1);
+    callbacks.add(() => { });
+    Box<int> empty = new Box<>();
+    Box<int> inferred = new Box();
+}

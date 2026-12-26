@@ -1,22 +1,29 @@
 # tree-sitter-vox
 
 Tree-sitter grammar for the [Vox language](https://github.com/WatermelonJuiceCode/VoxlanguageCompiler)
-(compiler 2.1.0), used by the [Zed extension](https://github.com/MimiRabbit87/vox-zed) and by the
+(compiler 2.4.1), used by the [Zed extension](https://github.com/MimiRabbit87/vox-zed) and by the
 [vox-analyzer](https://github.com/MimiRabbit87/vox-analyzer) grammar check.
 
 > [!IMPORTANT]
 > **AI-assisted project.** The grammar and its queries were written with AI coding agents
-> (DeepSeek Harness + a deepseek model), validated against the Vox 2.1.0 standard library.
+> (DeepSeek Harness + a deepseek model), validated against the Vox 2.4.1 standard library.
 > Expect AI-typical rough edges — issues and pull requests are welcome.
 
 ## What it covers
 
-Classes, structs, interfaces, enums, namespaces, generics (`template <typename T>`), attributes,
-`signal`, `Append`/`CanAppend`, `weak`, `abstract`, `const` methods, `foreach`, `switch` with
-`when` guards and type guards, tuples, nullables, `ref`/`rest` parameters, string interpolation
+Classes, structs, interfaces, enums, namespaces (`private namespace`), generics
+(`template <typename T>`, `new Box<int>()`, `new Box<>()`), attributes, `signal`,
+`Append`/`CanAppend`, `weak`, `abstract`, `const` methods, `foreach`, `switch` with `when`
+guards and type guards, tuples, nullables, `ref`/`rest` parameters, string interpolation
 (`$"..."`) and raw strings (`@"..."`).
 
-Everything in `Lib/Code` of the 2.1.0 compiler parses with zero ERROR/MISSING nodes.
+Vox 2.2–2.4 additions: `from <module> using a, b;` imports, `read`/`write` accessors
+(`: read, write` and custom bodies), `friend` permissions, list comprehensions including typed
+assignment bindings, expression-bodied functions (`int f(int x) return x + 1;`), `async`/`await`,
+`delete`, lambdas (`(int x) => ...`, `int(int x) => ref { ... }`) and function types as generic
+arguments (`List<void(Window)>`).
+
+Everything in `Lib/Code` of the 2.4.1 compiler (36 files) parses with zero ERROR/MISSING nodes.
 
 ## Layout
 

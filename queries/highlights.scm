@@ -24,6 +24,8 @@
 ; Types
 ; ---------------------------------------------------------------------------
 (primitive_type) @type.builtin
+(tuple_type "tuple" @type.builtin)
+(variable_accessor (identifier) @keyword.modifier)
 (type_identifier) @type
 
 ; Vox types are PascalCase by convention; identifiers never are.
@@ -62,6 +64,7 @@
   "enum"
   "namespace"
   "using"
+  "from"
   "extern"
   "signal"
   "template"
@@ -81,6 +84,7 @@
   "friend"
   "modify"
   "ref"
+  "async"
 ] @keyword.modifier
 
 [
@@ -104,7 +108,7 @@
 
 "return" @keyword.return
 ["break" "continue"] @keyword.control
-["raise" "new" "typeof"] @keyword.operator
+["raise" "new" "typeof" "delete" "await"] @keyword.operator
 
 ; ---------------------------------------------------------------------------
 ; Punctuation
