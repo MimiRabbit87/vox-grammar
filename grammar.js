@@ -19,6 +19,23 @@ module.exports = grammar({
         [$.new_expression],
         [$.named_type],
         [$.type_name],
+        [$.function_declaration, $.type_segment, $._expression],
+        [$.friend_declaration, $.modifiers],
+        [$.function_type, $._type],
+        [$.type_segment, $._expression, $.lambda_parameter],
+        [$.function_declaration, $.type_segment],
+        [$.parameter, $._type],
+        [$.type_segment, $.lambda_parameter],
+        [$.lambda_expression, $.ternary_expression],
+        [$.variable_accessors],
+        [$.list_comprehension],
+        [$.function_type, $.lambda_parameter],
+        [$.lambda_expression, $.conversion_expression],
+        [$.lambda_expression, $.call_expression],
+        [$.lambda_expression, $.generic_call_expression],
+        [$.lambda_expression, $.parenthesized_expression],
+        [$.lambda_parameter, $._expression],
+        [$.lambda_parameter_list, $.argument_list],
 
     ],
 
@@ -56,20 +73,42 @@ module.exports = grammar({
 
         _item: ($) => choice(
             $.using_declaration,
+            $.from_import_declaration,
             $.class_declaration,
             $.enum_declaration,
             $.namespace_declaration,
             $.extern_block,
             $.signal_declaration,
             $.function_declaration,
+            $.friend_declaration,
             $.block,
             $.statement,
         ),
 
         using_declaration: ($) => seq(
             "using",
-            sep1(".", choice($.identifier, alias("List", $.identifier), alias("Dict", $.identifier))),
+            sep1(choice(".", "/"), choice($.identifier, alias("List", $.identifier), alias("Dict", $.identifier))),
             optional(".*"),
+            ";",
+        ),
+
+        // 2.3.0: from <module> using a, b; / from .sub using *;
+        from_import_declaration: ($) => seq(
+            "from",
+            repeat1(choice($.identifier, alias("List", $.identifier), alias("Dict", $.identifier), ".", "/")),
+            "using",
+            choice(
+                "*",
+                seq(optional("("), sep1(",", $.identifier), optional(","), optional(")")),
+            ),
+            ";",
+        ),
+
+        // 2.4.0: friend hp : read; / friend * : read, write;
+        friend_declaration: ($) => seq(
+            "friend",
+            choice("*", sep1(",", $.identifier)),
+            optional(seq(":", sep1(",", $.identifier))),
             ";",
         ),
 
@@ -77,7 +116,7 @@ module.exports = grammar({
 
         modifiers: ($) => repeat1(choice(
             "public", "private", "protected", "static", "abstract", "override",
-            "const", "friend", "modify", "weak",
+            "const", "friend", "modify", "weak", "async",
         )),
         attribute: ($) => seq("@", $.identifier, optional($.argument_list)),
 
@@ -89,6 +128,8 @@ module.exports = grammar({
         ),
 
         namespace_declaration: ($) => seq(
+            optional($.attributes),
+            optional($.modifiers),
             "namespace",
             $.identifier,
             $.block,
@@ -144,7 +185,8 @@ module.exports = grammar({
             $.parameter_list,
             optional("const"),
             optional(seq("->", $._type)),
-            choice(";", $.block),
+            // 2.3.0: `T f(...) return expr;` expression body
+            choice(";", $.block, $.return_statement),
         ),
 
         constraint: ($) => seq("->", sep1("&", $.constraint_term)),
@@ -153,8 +195,14 @@ module.exports = grammar({
 
         declarator: ($) => seq(
             field("name", $.identifier),
+            optional($.variable_accessors),
+            optional(seq("->", $.constraint_term)),
             optional(seq("=", $._expression)),
         ),
+
+        // 2.4.0: `int count : read, write;` / `int x : read { ... }, write { ... } = 0;`
+        variable_accessors: ($) => seq(":", sep1(",", $.variable_accessor)),
+        variable_accessor: ($) => seq(field("accessor", $.identifier), optional($.block)),
 
         parameter_list: ($) => seq("(", optional(seq(sep1(",", choice($.parameter, $.parameter_marker)), optional(","))), ")"),
 
@@ -184,6 +232,7 @@ module.exports = grammar({
             $._simple_type,
             $.array_type,
             $.tuple_type,
+            $.function_type,
         ),
 
         tuple_type: ($) => seq("tuple", "[", sep1(",", $._type), "]"),
@@ -211,7 +260,7 @@ module.exports = grammar({
 
         type_segment: ($) => alias($.identifier, $.type_identifier),
 
-        type_arguments: ($) => seq("<", sep1(",", $._type), ">"),
+        type_arguments: ($) => seq("<", optional(sep1(",", $._type)), ">"),
 
         array_type: ($) => prec(2, seq($._simple_type, repeat1("[]"))),
 
@@ -342,7 +391,9 @@ module.exports = grammar({
             $.parenthesized_expression,
             $.conversion_expression,
             $.generic_call_expression,
+            $.lambda_expression,
             $.array_literal,
+            $.list_comprehension,
             $.collection_literal,
             $.tuple_literal,
             $.identifier,
@@ -354,6 +405,52 @@ module.exports = grammar({
             $.null,
             $.self,
             $.super,
+        ),
+
+        // 2.x lambda: `(int x) => x + 1`, `int(int x) => ref { ... }`
+        lambda_expression: ($) => prec(18, seq(
+            optional(field("returnType", choice($._simple_type, $.tuple_type, $.self))),
+            $.lambda_parameter_list,
+            "=>",
+            optional("ref"),
+            choice($.block, $._expression),
+        )),
+
+        lambda_parameter_list: ($) => seq("(", optional(seq(sep1(",", $.lambda_parameter), optional(","))), ")"),
+
+        lambda_parameter: ($) => choice(
+            $.identifier,
+            seq($._type, optional($.identifier)),
+            seq($._type, "(", $.identifier, ")"),
+        ),
+
+        // 2.0.0 comprehension + 2.4.0 typed assignment clauses.
+        list_comprehension: ($) => prec(3, seq(
+            "[",
+            field("result", $._expression),
+            ";",
+            choice(
+                seq("(", sep1(",", seq($._type, sep1(",", $.identifier))), ";", sep1(",", $.comprehension_shared_clause), ")"),
+                sep1(",", $.comprehension_clause),
+            ),
+            repeat(seq(";")),
+            optional(seq("when", $._expression)),
+            repeat(seq(";")),
+            optional(seq("while", $._expression)),
+            repeat(seq(";")),
+            "]",
+        )),
+
+        comprehension_clause: ($) => seq(
+            $._type,
+            field("name", $.identifier),
+            field("kind", choice("in", "=")),
+            $._expression,
+        ),
+        comprehension_shared_clause: ($) => seq(
+            field("name", $.identifier),
+            field("kind", choice("in", "=")),
+            $._expression,
         ),
 
         boolean: (_) => choice("true", "false"),
@@ -389,7 +486,7 @@ module.exports = grammar({
         },
 
         unary_expression: ($) => prec(14, seq(
-            choice("!", "-", "+", "~", "++", "--", "typeof", "ref"),
+            choice("!", "-", "+", "~", "++", "--", "typeof", "ref", "await", "delete"),
             $._expression,
         )),
 
